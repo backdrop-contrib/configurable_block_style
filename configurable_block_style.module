@@ -1,4 +1,34 @@
 <?php
+/**
+ * @file
+ * Provides a block style with many settings.
+ */
+
+/**
+ * Implements hook_config_info().
+ */
+function configurable_block_style_config_info() {
+  $prefixes['configurable_block_style.settings'] = array(
+    'label' => t('Configurable Block Style settings'),
+    'group' => t('Configuration'),
+  );
+  return $prefixes;
+}
+
+/**
+ * Implements hook_menu().
+ */
+function configurable_block_style_menu() {
+  $items['admin/config/user-interface/configurable-block-style'] = array(
+    'title' => 'Configurable Block Style',
+    'description' => 'Settings for blocks that use the Configurable style.',
+    'page callback' => 'backdrop_get_form',
+    'page arguments' => array('configurable_block_style_settings_form'),
+    'access arguments' => array('administer layouts'),
+    'file' => 'configurable_block_style.admin.inc',
+  );
+  return $items;
+}
 
 /**
  * Implements hook_form_FORM_ID_alter().

@@ -1,9 +1,50 @@
 <?php
+/**
+ * @file
+ * Theme functions for the Configurable block style.
+ */
 
+/**
+ * Runs every module's hook_preprocess_block() on a Configurable block.
+ *
+ * Configurable blocks use their own theme hook (block_configurable), so
+ * Backdrop doesn't call hook_preprocess_block() for them. Without this, blocks
+ * lose the classes and attributes modules add there, such as the block-menu
+ * class on menu blocks.
+ *
+ * @param array $variables
+ *   The variables for the block template, changed in place.
+ */
+function _configurable_block_style_preprocess_block(array &$variables) {
+  // Modules may suggest other block templates here. Ignore those: they would
+  // replace the Configurable template.
+  $keys = array('theme_hook_suggestion', 'theme_hook_suggestions');
+  $original = array_intersect_key($variables, array_flip($keys));
+
+  foreach (module_implements('preprocess_block') as $module) {
+    $function = $module . '_preprocess_block';
+    $hook = 'block';
+    $function($variables, $hook);
+  }
+
+  foreach ($keys as $key) {
+    unset($variables[$key]);
+  }
+  $variables += $original;
+}
+
+/**
+ * Prepares variables for block-configurable.tpl.php.
+ */
 function template_preprocess_block_configurable(&$variables) {
   // Re-use all the preprocessing provided by the default block template.
   include_once BACKDROP_ROOT . '/core/modules/layout/layout.theme.inc';
   template_preprocess_block($variables);
+
+  // Off on sites that installed this module before the setting existed.
+  if (config_get('configurable_block_style.settings', 'preprocess_block')) {
+    _configurable_block_style_preprocess_block($variables);
+  }
 
   $variables['classes'][] = 'configurable-block-style';
 
@@ -122,4 +163,6 @@ function template_preprocess_block_configurable(&$variables) {
   if ($variables['collapsible']) {
     $variables['classes'][] = 'is-collapsible';
   }
+
+  $variables['classes'] = array_unique($variables['classes']);
 }
