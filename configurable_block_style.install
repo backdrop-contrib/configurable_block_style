@@ -62,6 +62,8 @@ function configurable_block_style_update_1100() {
   $config = config('configurable_block_style.settings');
   if ($config->get('preprocess_block') === NULL) {
     $config->set('preprocess_block', FALSE);
+    // Read the file once per page, as on new sites.
+    $config->setStatic();
     $config->save();
   }
 

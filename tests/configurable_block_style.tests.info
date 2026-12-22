@@ -1,0 +1,5 @@
+[ConfigurableBlockStyleTestCase]
+name = Configurable Block Style
+description = Tests that Configurable blocks keep the classes and attributes other modules add.
+group = Configurable Block Style
+file = configurable_block_style.test

@@ -1,0 +1,123 @@
+<?php
+/**
+ * @file
+ * Tests for the Configurable Block Style module.
+ */
+
+/**
+ * Tests that Configurable blocks keep what other modules add to them.
+ *
+ * @see https://github.com/backdrop-contrib/configurable_block_style/issues/23
+ */
+class ConfigurableBlockStyleTestCase extends BackdropWebTestCase {
+
+  /**
+   * {@inheritdoc}
+   */
+  protected function setUp() {
+    parent::setUp('configurable_block_style');
+
+    // Use the Configurable style on the Primary navigation block.
+    $layout = layout_load('default');
+    foreach ($layout->content as $block) {
+      if ($block->plugin === 'system:main-menu') {
+        $block->style = layout_create_handler('layout_style', 'configurable', array());
+        $block->settings['style'] = 'configurable';
+      }
+    }
+    $layout->save();
+
+    $this->backdropLogin($this->backdropCreateUser(array(
+      'access administration pages',
+      'access site reports',
+      'administer layouts',
+      'administer site configuration',
+    )));
+  }
+
+  /**
+   * Finds the Primary navigation block on a page that uses the default layout.
+   *
+   * @return SimpleXMLElement
+   *   The block's outer element.
+   */
+  protected function getMenuBlock() {
+    $this->backdropGet('user');
+    $blocks = $this->xpath('//*[contains(concat(" ", @class, " "), " block-system-main-menu ")]');
+    $this->assertEqual(count($blocks), 1, 'The Primary navigation block is on the page.');
+    $block = reset($blocks);
+    $this->assertTrue($this->hasClass($block, 'configurable-block-style'), 'The block uses the Configurable style.');
+    return $block;
+  }
+
+  /**
+   * Checks whether an element has a class.
+   */
+  protected function hasClass($element, $class) {
+    return in_array($class, explode(' ', (string) $element['class']));
+  }
+
+  /**
+   * With the setting on, blocks keep the classes and attributes.
+   */
+  public function testSettingOn() {
+    config_set('configurable_block_style.settings', 'preprocess_block', TRUE);
+    $block = $this->getMenuBlock();
+    $this->assertTrue($this->hasClass($block, 'block-menu'), 'The block has the block-menu class.');
+    $this->assertEqual((string) $block['role'], 'navigation', 'The block has the navigation role.');
+  }
+
+  /**
+   * With the setting off, blocks look the way they did in earlier versions.
+   */
+  public function testSettingOff() {
+    config_set('configurable_block_style.settings', 'preprocess_block', FALSE);
+    $block = $this->getMenuBlock();
+    $this->assertFalse($this->hasClass($block, 'block-menu'), 'The block does not have the block-menu class.');
+    $this->assertFalse(isset($block['role']), 'The block does not have a role.');
+  }
+
+  /**
+   * New sites start with the setting on, and existing sites with it off.
+   */
+  public function testDefaults() {
+    $name = 'configurable_block_style.settings';
+    module_load_install('configurable_block_style');
+    $this->assertTrue(config_get($name, 'preprocess_block'), 'The setting is on for new sites.');
+
+    // An existing site has no settings file before the update.
+    config($name)->delete();
+    backdrop_static_reset('config');
+    $this->assertNull(config_get($name, 'preprocess_block'), 'The setting does not exist before the update.');
+    $message = configurable_block_style_update_1100();
+    backdrop_static_reset('config');
+    $this->assertIdentical(config_get($name, 'preprocess_block'), FALSE, 'The update turns the setting off.');
+    $this->assertTrue(config($name)->isStatic(), 'The settings are read only once per page.');
+    $this->assertTrue($message, 'The update explains how to turn the setting on.');
+
+    // Someone's own choice stays as it is.
+    config_set($name, 'preprocess_block', TRUE);
+    $message = configurable_block_style_update_1100();
+    backdrop_static_reset('config');
+    $this->assertTrue(config_get($name, 'preprocess_block'), 'The update does not change an existing setting.');
+    $this->assertNull($message, 'The update shows no message when the setting is on.');
+  }
+
+  /**
+   * The status report warns about affected menu blocks until it is fixed.
+   */
+  public function testStatusReport() {
+    $warning = 'Menu blocks are missing classes';
+    config_set('configurable_block_style.settings', 'preprocess_block', FALSE);
+    $this->backdropGet('admin/reports/status');
+    $this->assertText($warning, 'The warning shows when the setting is off.');
+    $this->assertText('Default Layout', 'The warning names the affected layout.');
+
+    $edit = array('preprocess_block' => TRUE);
+    $this->backdropPost('admin/config/user-interface/configurable-block-style', $edit, t('Save configuration'));
+    $this->backdropGet('admin/reports/status');
+    $this->assertResponse(200);
+    $this->assertNoText($warning, 'The warning is gone when the setting is on.');
+  }
+
+}
