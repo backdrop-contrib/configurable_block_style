@@ -17,8 +17,8 @@ function configurable_block_style_requirements($phase) {
   if ($layouts) {
     $requirements['configurable_block_style'] = array(
       'title' => t('Configurable Block Style'),
-      'value' => t('Menu blocks are missing classes and attributes'),
-      'description' => t('Menu blocks use the Configurable style in these layouts: %layouts. They are missing classes and attributes that Backdrop normally adds, which can break mobile menus, for example. You can turn on the fix on the <a href="@settings">settings page</a>, or choose another style for these blocks. See <a href="@issue">issue #23</a> for details.', array(
+      'value' => t('Menu blocks are missing classes'),
+      'description' => t('This can break mobile menus and some other modules. Affected layouts: %layouts. To fix it, turn on the option on the <a href="@settings">settings page</a>. See <a href="@issue">issue #23</a>.', array(
         '%layouts' => implode(', ', $layouts),
         '@settings' => url('admin/config/user-interface/configurable-block-style'),
         '@issue' => 'https://github.com/backdrop-contrib/configurable_block_style/issues/23',
@@ -66,7 +66,7 @@ function configurable_block_style_update_1100() {
   }
 
   if (!$config->get('preprocess_block')) {
-    return t('Blocks using the Configurable style are missing some classes and attributes that other modules add. This can break mobile menus, for example. To avoid changing how your site looks, the fix is turned off. You can turn it on at <a href="@settings">Configurable Block Style settings</a>. See <a href="@issue">issue #23</a> for details.', array(
+    return t('This version can restore block classes that earlier versions removed, which broke some other modules. It is off for now, to keep your site looking the same. Turn it on at <a href="@settings">Configurable Block Style settings</a>. See <a href="@issue">issue #23</a>.', array(
       '@settings' => url('admin/config/user-interface/configurable-block-style'),
       '@issue' => 'https://github.com/backdrop-contrib/configurable_block_style/issues/23',
     ));
