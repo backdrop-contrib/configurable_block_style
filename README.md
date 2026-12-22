@@ -37,6 +37,21 @@ https://backdropcms.org/guide/modules.
 
 5. Save the layout for changes to take effect.
 
+## Classes and attributes from other modules
+
+Backdrop and other modules add classes and attributes to some blocks, such as the
+`block-menu` class on menu blocks. Earlier versions of this module dropped them, which
+could break mobile menus, for example.
+
+- **New sites** keep these classes and attributes by default.
+- **Existing sites** don't change when they update. To turn this on, go to **Admin >
+  Configuration > User interface > Configurable Block Style**. Check your site
+  afterwards, because some blocks may look different.
+
+See [issue #23](https://github.com/backdrop-contrib/configurable_block_style/issues/23).
+
+## More information
+
 See screenshots: https://github.com/backdrop-contrib/configurable_block_style/wiki
 
 Video: https://youtu.be/WfuUIVzjQUg (does not include all recent features)

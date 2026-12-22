@@ -1,0 +1,76 @@
+<?php
+/**
+ * @file
+ * Install, update and requirements functions for Configurable Block Style.
+ */
+
+/**
+ * Implements hook_requirements().
+ */
+function configurable_block_style_requirements($phase) {
+  $requirements = array();
+  if ($phase !== 'runtime' || config_get('configurable_block_style.settings', 'preprocess_block')) {
+    return $requirements;
+  }
+
+  $layouts = _configurable_block_style_affected_layouts();
+  if ($layouts) {
+    $requirements['configurable_block_style'] = array(
+      'title' => t('Configurable Block Style'),
+      'value' => t('Menu blocks are missing classes'),
+      'description' => t('This can break mobile menus and some other modules. Affected layouts: %layouts. To fix it, turn on the option on the <a href="@settings">settings page</a>. See <a href="@issue">issue #23</a>.', array(
+        '%layouts' => implode(', ', $layouts),
+        '@settings' => url('admin/config/user-interface/configurable-block-style'),
+        '@issue' => 'https://github.com/backdrop-contrib/configurable_block_style/issues/23',
+      )),
+      'severity' => REQUIREMENT_WARNING,
+    );
+  }
+  return $requirements;
+}
+
+/**
+ * Finds the enabled layouts with a menu block that uses the Configurable style.
+ *
+ * @return array
+ *   Layout titles, keyed by layout name.
+ */
+function _configurable_block_style_affected_layouts() {
+  $titles = array();
+  $system_menus = menu_list_system_menus();
+  foreach (layout_load_all() as $layout) {
+    if (!empty($layout->disabled)) {
+      continue;
+    }
+    foreach ($layout->content as $block) {
+      $is_menu = $block->module === 'menu' || ($block->module === 'system' && isset($system_menus[$block->delta]));
+      if ($is_menu && isset($block->style->plugin) && $block->style->plugin === 'configurable') {
+        $titles[$layout->name] = $layout->title;
+        break;
+      }
+    }
+  }
+  return $titles;
+}
+
+/**
+ * Add a setting to keep the classes and attributes other modules add to blocks.
+ */
+function configurable_block_style_update_1100() {
+  // New sites get this turned on by the default config file. Existing sites
+  // start with it off, so that updating doesn't change how they look.
+  $config = config('configurable_block_style.settings');
+  if ($config->get('preprocess_block') === NULL) {
+    $config->set('preprocess_block', FALSE);
+    // Read the file once per page, as on new sites.
+    $config->setStatic();
+    $config->save();
+  }
+
+  if (!$config->get('preprocess_block')) {
+    return t('This version can restore block classes that earlier versions removed, which broke some other modules. It is off for now, to keep your site looking the same. Turn it on at <a href="@settings">Configurable Block Style settings</a>. See <a href="@issue">issue #23</a>.', array(
+      '@settings' => url('admin/config/user-interface/configurable-block-style'),
+      '@issue' => 'https://github.com/backdrop-contrib/configurable_block_style/issues/23',
+    ));
+  }
+}
